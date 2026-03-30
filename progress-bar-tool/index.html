@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>进度条显示小工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: #ffffff;
+            border-radius: 8px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+
+        input[type="number"] {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="number"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn:active {
+            transform: translateY(0);
+        }
+
+        /* Windows 风格进度条 */
+        .progress-container {
+            width: 100%;
+            height: 30px;
+            background: #f0f0f0;
+            border: 1px solid #cccccc;
+            border-radius: 0;
+            margin: 30px 0;
+            position: relative;
+            overflow: hidden;
+            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50 0%, #45a049 50%, #4CAF50 100%);
+            transition: width 0.5s ease-in-out;
+            position: relative;
+            border-right: 1px solid #3d8b40;
+        }
+
+        /* Windows 风格的光泽效果 */
+        .progress-bar::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(
+                90deg,
+                rgba(255, 255, 255, 0) 0%,
+                rgba(255, 255, 255, 0.3) 50%,
+                rgba(255, 255, 255, 0) 100%
+            );
+        }
+
+        .progress-text {
+            text-align: center;
+            font-size: 18px;
+            color: #333;
+            margin-top: 10px;
+            font-weight: 500;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .back-btn {
+            background: #f0f0f0;
+            color: #333;
+            border: 1px solid #cccccc;
+            margin-top: 15px;
+        }
+
+        .back-btn:hover {
+            background: #e0e0e0;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        }
+
+        .error-message {
+            color: #d32f2f;
+            font-size: 14px;
+            margin-top: 5px;
+            display: none;
+        }
+
+        .input-error {
+            border-color: #d32f2f !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 输入界面 -->
+        <div id="inputSection">
+            <h1>📊 进度条显示小工具</h1>
+            <form id="progressForm">
+                <div class="form-group">
+                    <label for="totalElements">你的项目元素总数</label>
+                    <input 
+                        type="number" 
+                        id="totalElements" 
+                        min="1" 
+                        placeholder="请输入总数（至少为 1）"
+                        required
+                    >
+                    <div class="error-message" id="totalError">请输入有效的正整数</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="completedElements">你已完成的元素数</label>
+                    <input 
+                        type="number" 
+                        id="completedElements" 
+                        min="0" 
+                        placeholder="请输入已完成数量"
+                        required
+                    >
+                    <div class="error-message" id="completedError">请输入有效的非负整数，且不能超过总数</div>
+                </div>
+                
+                <button type="submit" class="btn">生成进度条</button>
+            </form>
+        </div>
+
+        <!-- 结果界面 -->
+        <div id="resultSection" class="hidden">
+            <h1>📊 进度条显示小工具</h1>
+            
+            <div class="progress-container">
+                <div class="progress-bar" id="progressBar"></div>
+            </div>
+            
+            <div class="progress-text" id="progressText"></div>
+            
+            <form id="modifyForm">
+                <div class="form-group">
+                    <label for="modifyTotal">你的项目元素总数</label>
+                    <input 
+                        type="number" 
+                        id="modifyTotal" 
+                        min="1" 
+                        required
+                    >
+                    <div class="error-message" id="modifyTotalError">请输入有效的正整数</div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="modifyCompleted">你已完成的元素数</label>
+                    <input 
+                        type="number" 
+                        id="modifyCompleted" 
+                        min="0" 
+                        required
+                    >
+                    <div class="error-message" id="modifyCompletedError">请输入有效的非负整数，且不能超过总数</div>
+                </div>
+                
+                <button type="submit" class="btn">更新进度条</button>
+                <button type="button" class="btn back-btn" onclick="showInputSection()">返回重新输入</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const inputSection = document.getElementById('inputSection');
+        const resultSection = document.getElementById('resultSection');
+        const progressForm = document.getElementById('progressForm');
+        const modifyForm = document.getElementById('modifyForm');
+        const progressBar = document.getElementById('progressBar');
+        const progressText = document.getElementById('progressText');
+
+        // 验证输入
+        function validateInput(total, completed, isModify = false) {
+            let isValid = true;
+            
+            // 验证总数
+            if (!total || total < 1 || !Number.isInteger(Number(total))) {
+                isValid = false;
+                const errorId = isModify ? 'modifyTotalError' : 'totalError';
+                const inputId = isModify ? 'modifyTotal' : 'totalElements';
+                document.getElementById(errorId).style.display = 'block';
+                document.getElementById(inputId).classList.add('input-error');
+            } else {
+                const errorId = isModify ? 'modifyTotalError' : 'totalError';
+                const inputId = isModify ? 'modifyTotal' : 'totalElements';
+                document.getElementById(errorId).style.display = 'none';
+                document.getElementById(inputId).classList.remove('input-error');
+            }
+            
+            // 验证已完成数
+            if (!completed || completed < 0 || !Number.isInteger(Number(completed)) || Number(completed) > Number(total)) {
+                isValid = false;
+                const errorId = isModify ? 'modifyCompletedError' : 'completedError';
+                const inputId = isModify ? 'modifyCompleted' : 'completedElements';
+                document.getElementById(errorId).style.display = 'block';
+                document.getElementById(inputId).classList.add('input-error');
+            } else {
+                const errorId = isModify ? 'modifyCompletedError' : 'completedError';
+                const inputId = isModify ? 'modifyCompleted' : 'completedElements';
+                document.getElementById(errorId).style.display = 'none';
+                document.getElementById(inputId).classList.remove('input-error');
+            }
+            
+            return isValid;
+        }
+
+        // 清除错误状态
+        function clearErrors(isModify = false) {
+            const totalErrorId = isModify ? 'modifyTotalError' : 'totalError';
+            const completedErrorId = isModify ? 'modifyCompletedError' : 'completedError';
+            const totalInputId = isModify ? 'modifyTotal' : 'totalElements';
+            const completedInputId = isModify ? 'modifyCompleted' : 'completedElements';
+            
+            document.getElementById(totalErrorId).style.display = 'none';
+            document.getElementById(completedErrorId).style.display = 'none';
+            document.getElementById(totalInputId).classList.remove('input-error');
+            document.getElementById(completedInputId).classList.remove('input-error');
+        }
+
+        // 更新进度条
+        function updateProgressBar(total, completed) {
+            const percentage = (completed / total) * 100;
+            progressBar.style.width = percentage + '%';
+            progressText.textContent = `进度：${completed} / ${total} (${percentage.toFixed(2)}%)`;
+        }
+
+        // 显示输入界面
+        function showInputSection() {
+            resultSection.classList.add('hidden');
+            inputSection.classList.remove('hidden');
+            clearErrors(false);
+        }
+
+        // 显示结果界面
+        function showResultSection(total, completed) {
+            document.getElementById('modifyTotal').value = total;
+            document.getElementById('modifyCompleted').value = completed;
+            updateProgressBar(total, completed);
+            inputSection.classList.add('hidden');
+            resultSection.classList.remove('hidden');
+            clearErrors(true);
+        }
+
+        // 处理初始表单提交
+        progressForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const total = document.getElementById('totalElements').value;
+            const completed = document.getElementById('completedElements').value;
+            
+            if (validateInput(total, completed, false)) {
+                showResultSection(total, completed);
+            }
+        });
+
+        // 处理修改表单提交
+        modifyForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const total = document.getElementById('modifyTotal').value;
+            const completed = document.getElementById('modifyCompleted').value;
+            
+            if (validateInput(total, completed, true)) {
+                updateProgressBar(total, completed);
+            }
+        });
+
+        // 输入时清除错误提示
+        ['totalElements', 'completedElements'].forEach(id => {
+            document.getElementById(id).addEventListener('input', function() {
+                this.classList.remove('input-error');
+                const errorId = id === 'totalElements' ? 'totalError' : 'completedError';
+                document.getElementById(errorId).style.display = 'none';
+            });
+        });
+
+        ['modifyTotal', 'modifyCompleted'].forEach(id => {
+            document.getElementById(id).addEventListener('input', function() {
+                this.classList.remove('input-error');
+                const errorId = id === 'modifyTotal' ? 'modifyTotalError' : 'modifyCompletedError';
+                document.getElementById(errorId).style.display = 'none';
+            });
+        });
+    </script>
+</body>
+</html>
