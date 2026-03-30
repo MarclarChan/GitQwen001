@@ -3,353 +3,656 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>进度条显示小工具</title>
+    <title>进度条显示小工具 - 增强版</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
+        :root {
+            --primary-color: #0078D7;
+            --bar-bg-color: #ffffff;
+            --border-color: #cccccc;
+            --bar-height: 24px;
+            --bar-width: 80%;
+            --radius: 0px;
         }
+
+        .style-windows { --primary-color: #0078D7; --bar-bg-color: #ffffff; --radius: 0px; --border-color: #cccccc; }
+        .style-macos { --primary-color: #007AFF; --bar-bg-color: #e5e5e5; --radius: 12px; --border-color: transparent; }
+        .style-material { --primary-color: #6200EE; --bar-bg-color: #e0e0e0; --radius: 4px; --border-color: transparent; }
+        .style-minimal { --primary-color: #333333; --bar-bg-color: #f5f5f5; --radius: 0px; --border-color: transparent; --bar-height: 8px; }
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-            min-height: 100vh;
+            background-color: #eef2f5;
+            color: #333333;
             display: flex;
-            justify-content: center;
+            flex-direction: column;
             align-items: center;
+            min-height: 100vh;
+            margin: 0;
             padding: 20px;
         }
 
         .container {
-            background: #ffffff;
+            background: white;
+            padding: 30px;
             border-radius: 8px;
-            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-            padding: 40px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
             width: 100%;
-            max-width: 500px;
-        }
-
-        h1 {
-            color: #333;
+            max-width: 600px;
             text-align: center;
-            margin-bottom: 30px;
-            font-size: 24px;
         }
 
-        .form-group {
-            margin-bottom: 25px;
-        }
-
-        label {
-            display: block;
-            margin-bottom: 8px;
-            color: #555;
-            font-weight: 500;
-        }
-
+        h1 { margin-top: 0; color: #2c3e50; font-size: 1.5rem; }
+        .input-group { margin-bottom: 20px; text-align: left; }
+        label { display: block; margin-bottom: 8px; font-weight: 600; font-size: 0.9rem; color: #555; }
+        
         input[type="number"] {
             width: 100%;
-            padding: 12px;
-            border: 2px solid #e0e0e0;
+            padding: 10px;
+            border: 1px solid #ddd;
             border-radius: 4px;
-            font-size: 16px;
-            transition: border-color 0.3s;
+            font-size: 1rem;
+            box-sizing: border-box;
         }
 
-        input[type="number"]:focus {
-            outline: none;
-            border-color: #667eea;
-        }
-
-        .btn {
+        input[type="color"] {
             width: 100%;
-            padding: 14px;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            height: 40px;
+            border: none;
+            cursor: pointer;
+            background: none;
+        }
+
+        button {
+            background-color: #0078D7;
             color: white;
             border: none;
+            padding: 12px 24px;
             border-radius: 4px;
-            font-size: 16px;
-            font-weight: 600;
             cursor: pointer;
-            transition: transform 0.2s, box-shadow 0.2s;
-        }
-
-        .btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
-        }
-
-        .btn:active {
-            transform: translateY(0);
-        }
-
-        /* Windows 风格进度条 */
-        .progress-container {
+            font-size: 1rem;
             width: 100%;
-            height: 30px;
-            background: #f0f0f0;
-            border: 1px solid #cccccc;
-            border-radius: 0;
-            margin: 30px 0;
+            transition: background 0.2s;
+        }
+
+        button:hover { background-color: #005a9e; }
+        button.secondary { background-color: #6c757d; margin-top: 10px; }
+        button.secondary:hover { background-color: #545b62; }
+
+        #result-section {
+            margin-top: 30px;
+            border-top: 1px solid #eee;
+            padding-top: 20px;
+            display: none;
+        }
+
+        #progress-capture-area {
+            background: white;
+            padding: 40px 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .progress-wrapper {
+            width: var(--bar-width);
+            position: relative;
+            margin: 20px 0;
+        }
+
+        .progress-track {
+            width: 100%;
+            height: var(--bar-height);
+            background-color: var(--bar-bg-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            overflow: hidden;
+            position: relative;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .progress-fill {
+            height: 100%;
+            background-color: var(--primary-color);
+            width: 0%;
+            border-radius: var(--radius);
+            transition: width 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
             position: relative;
             overflow: hidden;
-            box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.1);
         }
 
-        .progress-bar {
-            height: 100%;
-            background: linear-gradient(90deg, #4CAF50 0%, #45a049 50%, #4CAF50 100%);
-            transition: width 0.5s ease-in-out;
-            position: relative;
-            border-right: 1px solid #3d8b40;
-        }
-
-        /* Windows 风格的光泽效果 */
-        .progress-bar::after {
+        .style-windows .progress-fill::after {
             content: '';
             position: absolute;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background: linear-gradient(
-                90deg,
-                rgba(255, 255, 255, 0) 0%,
-                rgba(255, 255, 255, 0.3) 50%,
-                rgba(255, 255, 255, 0) 100%
-            );
+            top: 0; left: 0; right: 0;
+            height: 50%;
+            background: linear-gradient(to bottom, rgba(255,255,255,0.4) 0%, rgba(255,255,255,0.1) 100%);
+            border-radius: var(--radius) var(--radius) 0 0;
         }
 
-        .progress-text {
-            text-align: center;
-            font-size: 18px;
-            color: #333;
-            margin-top: 10px;
-            font-weight: 500;
-        }
+        .progress-text { margin-top: 10px; font-weight: bold; font-size: 1.1rem; }
 
-        .hidden {
-            display: none;
-        }
-
-        .back-btn {
-            background: #f0f0f0;
-            color: #333;
-            border: 1px solid #cccccc;
+        .insights-panel {
+            background: #f8f9fa;
+            border-radius: 6px;
+            padding: 15px;
             margin-top: 15px;
+            text-align: left;
+            font-size: 0.9rem;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
         }
 
-        .back-btn:hover {
-            background: #e0e0e0;
-            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+        .insight-item {
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid #eee;
+            padding-bottom: 5px;
+        }
+        .insight-item:last-child { border-bottom: none; }
+        .insight-label { color: #666; }
+        .insight-value { font-weight: bold; color: #333; }
+
+        .status-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.8rem;
+            color: white;
+            background-color: #6c757d;
         }
 
-        .error-message {
-            color: #d32f2f;
-            font-size: 14px;
-            margin-top: 5px;
-            display: none;
+        .collapsible {
+            background-color: #f1f1f1;
+            color: #444;
+            cursor: pointer;
+            padding: 12px;
+            width: 100%;
+            border: none;
+            text-align: left;
+            outline: none;
+            font-size: 0.95rem;
+            border-radius: 4px;
+            margin-top: 10px;
+            font-weight: 600;
         }
+        .collapsible:hover { background-color: #e1e1e1; }
+        .collapsible:after { content: '\002B'; color: #777; font-weight: bold; float: right; margin-left: 5px; }
+        .active:after { content: "\2212"; }
 
-        .input-error {
-            border-color: #d32f2f !important;
+        .panel {
+            padding: 0 10px;
+            background-color: white;
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.2s ease-out;
+            margin-bottom: 10px;
+            border: 1px solid #eee;
+            border-top: none;
         }
+        .panel-content { padding: 15px 5px; }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        .color-item { text-align: center; }
+        .color-item label { font-size: 0.8rem; margin-bottom: 4px; }
+
+        .export-buttons { display: flex; gap: 10px; margin-top: 15px; }
+        .export-buttons button { flex: 1; font-size: 0.9rem; padding: 10px; }
+
+        .mode-switch {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+            background: #e9ecef;
+            padding: 4px;
+            border-radius: 6px;
+        }
+        .mode-switch label {
+            flex: 1;
+            text-align: center;
+            padding: 8px;
+            cursor: pointer;
+            border-radius: 4px;
+            margin: 0;
+            font-weight: normal;
+            transition: all 0.2s;
+        }
+        .mode-switch input[type="radio"] { display: none; }
+        .mode-switch input[type="radio"]:checked + span {
+            background: white;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            font-weight: bold;
+            color: #0078D7;
+        }
+        .mode-switch span { display: block; padding: 6px 12px; border-radius: 4px; width: 100%; }
+
+        .hidden { display: none; }
+        .error-msg { color: #dc3545; font-size: 0.85rem; margin-top: 5px; display: none; }
     </style>
 </head>
 <body>
-    <div class="container">
-        <!-- 输入界面 -->
-        <div id="inputSection">
-            <h1>📊 进度条显示小工具</h1>
-            <form id="progressForm">
-                <div class="form-group">
-                    <label for="totalElements">你的项目元素总数</label>
-                    <input 
-                        type="number" 
-                        id="totalElements" 
-                        min="1" 
-                        placeholder="请输入总数（至少为 1）"
-                        required
-                    >
-                    <div class="error-message" id="totalError">请输入有效的正整数</div>
-                </div>
-                
-                <div class="form-group">
-                    <label for="completedElements">你已完成的元素数</label>
-                    <input 
-                        type="number" 
-                        id="completedElements" 
-                        min="0" 
-                        placeholder="请输入已完成数量"
-                        required
-                    >
-                    <div class="error-message" id="completedError">请输入有效的非负整数，且不能超过总数</div>
-                </div>
-                
-                <button type="submit" class="btn">生成进度条</button>
-            </form>
-        </div>
 
-        <!-- 结果界面 -->
-        <div id="resultSection" class="hidden">
-            <h1>📊 进度条显示小工具</h1>
-            
-            <div class="progress-container">
-                <div class="progress-bar" id="progressBar"></div>
-            </div>
-            
-            <div class="progress-text" id="progressText"></div>
-            
-            <form id="modifyForm">
-                <div class="form-group">
-                    <label for="modifyTotal">你的项目元素总数</label>
-                    <input 
-                        type="number" 
-                        id="modifyTotal" 
-                        min="1" 
-                        required
-                    >
-                    <div class="error-message" id="modifyTotalError">请输入有效的正整数</div>
-                </div>
-                
-                <div class="form-group">
-                    <label for="modifyCompleted">你已完成的元素数</label>
-                    <input 
-                        type="number" 
-                        id="modifyCompleted" 
-                        min="0" 
-                        required
-                    >
-                    <div class="error-message" id="modifyCompletedError">请输入有效的非负整数，且不能超过总数</div>
-                </div>
-                
-                <button type="submit" class="btn">更新进度条</button>
-                <button type="button" class="btn back-btn" onclick="showInputSection()">返回重新输入</button>
-            </form>
-        </div>
+<div class="container">
+    <h1>📊 进度条显示小工具</h1>
+
+    <div class="mode-switch">
+        <label>
+            <input type="radio" name="mode" value="standard" checked onchange="switchMode()">
+            <span>标准模式</span>
+        </label>
+        <label>
+            <input type="radio" name="mode" value="goal" onchange="switchMode()">
+            <span>目标倒推模式</span>
+        </label>
     </div>
 
-    <script>
-        const inputSection = document.getElementById('inputSection');
-        const resultSection = document.getElementById('resultSection');
-        const progressForm = document.getElementById('progressForm');
-        const modifyForm = document.getElementById('modifyForm');
-        const progressBar = document.getElementById('progressBar');
-        const progressText = document.getElementById('progressText');
+    <div id="input-section">
+        <div class="input-group">
+            <label for="total">项目元素总数</label>
+            <input type="number" id="total" placeholder="例如：100" min="1">
+            <div id="total-error" class="error-msg">请输入有效的正整数</div>
+        </div>
 
-        // 验证输入
-        function validateInput(total, completed, isModify = false) {
-            let isValid = true;
+        <div id="standard-inputs">
+            <div class="input-group">
+                <label for="completed">已完成的元素数</label>
+                <input type="number" id="completed" placeholder="例如：75" min="0">
+                <div id="completed-error" class="error-msg">完成数不能大于总数且不能为负</div>
+            </div>
+        </div>
+
+        <div id="goal-inputs" class="hidden">
+            <div class="input-group">
+                <label for="target-percent">目标百分比 (%)</label>
+                <input type="number" id="target-percent" placeholder="例如：90" min="0" max="100">
+                <div id="target-error" class="error-msg">请输入 0-100 之间的数字</div>
+            </div>
+        </div>
+
+        <div class="input-group">
+            <label for="avg-time">平均完成单个元素耗时 (分钟，可选)</label>
+            <input type="number" id="avg-time" placeholder="例如：5" min="0">
+        </div>
+
+        <button onclick="calculateProgress()">生成进度条</button>
+    </div>
+
+    <div id="result-section">
+        <div id="progress-capture-area">
+            <h2 id="result-title" style="margin:0 0 10px 0; font-size:1.2rem;">项目进度</h2>
             
-            // 验证总数
-            if (!total || total < 1 || !Number.isInteger(Number(total))) {
-                isValid = false;
-                const errorId = isModify ? 'modifyTotalError' : 'totalError';
-                const inputId = isModify ? 'modifyTotal' : 'totalElements';
-                document.getElementById(errorId).style.display = 'block';
-                document.getElementById(inputId).classList.add('input-error');
-            } else {
-                const errorId = isModify ? 'modifyTotalError' : 'totalError';
-                const inputId = isModify ? 'modifyTotal' : 'totalElements';
-                document.getElementById(errorId).style.display = 'none';
-                document.getElementById(inputId).classList.remove('input-error');
-            }
+            <div class="progress-wrapper">
+                <div class="progress-track">
+                    <div id="progress-fill" class="progress-fill"></div>
+                </div>
+            </div>
             
-            // 验证已完成数
-            if (!completed || completed < 0 || !Number.isInteger(Number(completed)) || Number(completed) > Number(total)) {
-                isValid = false;
-                const errorId = isModify ? 'modifyCompletedError' : 'completedError';
-                const inputId = isModify ? 'modifyCompleted' : 'completedElements';
-                document.getElementById(errorId).style.display = 'block';
-                document.getElementById(inputId).classList.add('input-error');
-            } else {
-                const errorId = isModify ? 'modifyCompletedError' : 'completedError';
-                const inputId = isModify ? 'modifyCompleted' : 'completedElements';
-                document.getElementById(errorId).style.display = 'none';
-                document.getElementById(inputId).classList.remove('input-error');
-            }
+            <div class="progress-text">
+                <span id="percent-display">0%</span>
+                <span id="fraction-display">(0/0)</span>
+            </div>
             
-            return isValid;
+            <div class="insights-panel">
+                <div class="insight-item">
+                    <span class="insight-label">剩余工作量:</span>
+                    <span class="insight-value" id="remaining-count">0</span>
+                </div>
+                <div class="insight-item">
+                    <span class="insight-label">当前状态:</span>
+                    <span class="insight-value"><span id="status-badge" class="status-badge">未开始</span></span>
+                </div>
+                <div class="insight-item" id="time-estimate-row" style="grid-column: span 2;">
+                    <span class="insight-label">预计还需时间:</span>
+                    <span class="insight-value" id="time-estimate">-</span>
+                </div>
+            </div>
+        </div>
+
+        <button class="secondary" onclick="resetForm()">↩️ 返回修改</button>
+
+        <button class="collapsible">🎨 外观设置</button>
+        <div class="panel">
+            <div class="panel-content">
+                <div class="input-group">
+                    <label>预设风格</label>
+                    <select id="style-select" onchange="updateStyle()" style="width:100%; padding:8px;">
+                        <option value="style-windows">Windows Classic</option>
+                        <option value="style-macos">macOS Modern</option>
+                        <option value="style-material">Material Design</option>
+                        <option value="style-minimal">极简线条</option>
+                    </select>
+                </div>
+                
+                <div class="color-grid">
+                    <div class="color-item">
+                        <label>进度条颜色</label>
+                        <input type="color" id="color-picker" value="#0078D7" oninput="updateCustomColor()">
+                    </div>
+                    <div class="color-item">
+                        <label>背景槽颜色</label>
+                        <input type="color" id="bg-color-picker" value="#ffffff" oninput="updateCustomColor()">
+                    </div>
+                    <div class="color-item">
+                        <label>高度 (px)</label>
+                        <input type="number" id="height-input" value="24" min="4" max="100" oninput="updateDimensions()" style="padding:5px; font-size:0.9rem;">
+                    </div>
+                </div>
+                
+                <div class="input-group" style="display:flex; align-items:center; gap:10px;">
+                    <input type="checkbox" id="anim-toggle" checked onchange="toggleAnimation()">
+                    <label for="anim-toggle" style="margin:0; cursor:pointer;">开启加载动画</label>
+                </div>
+            </div>
+        </div>
+
+        <button class="collapsible">📤 导出与分享</button>
+        <div class="panel">
+            <div class="panel-content">
+                <div class="export-buttons">
+                    <button onclick="downloadImage()" style="background-color:#28a745;">📷 下载图片</button>
+                    <button onclick="copyLink()" style="background-color:#17a2b8;">🔗 复制分享链接</button>
+                </div>
+                <div style="margin-top:15px; font-size:0.85rem; color:#666;">
+                    <p>分享链接会自动保存您当前的进度数据和外观设置。</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentState = {
+        total: 0, completed: 0, percent: 0, mode: 'standard', targetPercent: 0,
+        avgTime: 0, style: 'style-windows', color: '#0078D7', bgColor: '#ffffff',
+        height: 24, animated: true
+    };
+
+    window.onload = function() {
+        const hash = window.location.hash.substring(1);
+        if (hash) {
+            try {
+                const params = new URLSearchParams(hash);
+                loadFromParams(params);
+            } catch (e) { console.error("解析 URL 参数失败", e); }
         }
-
-        // 清除错误状态
-        function clearErrors(isModify = false) {
-            const totalErrorId = isModify ? 'modifyTotalError' : 'totalError';
-            const completedErrorId = isModify ? 'modifyCompletedError' : 'completedError';
-            const totalInputId = isModify ? 'modifyTotal' : 'totalElements';
-            const completedInputId = isModify ? 'modifyCompleted' : 'completedElements';
-            
-            document.getElementById(totalErrorId).style.display = 'none';
-            document.getElementById(completedErrorId).style.display = 'none';
-            document.getElementById(totalInputId).classList.remove('input-error');
-            document.getElementById(completedInputId).classList.remove('input-error');
-        }
-
-        // 更新进度条
-        function updateProgressBar(total, completed) {
-            const percentage = (completed / total) * 100;
-            progressBar.style.width = percentage + '%';
-            progressText.textContent = `进度：${completed} / ${total} (${percentage.toFixed(2)}%)`;
-        }
-
-        // 显示输入界面
-        function showInputSection() {
-            resultSection.classList.add('hidden');
-            inputSection.classList.remove('hidden');
-            clearErrors(false);
-        }
-
-        // 显示结果界面
-        function showResultSection(total, completed) {
-            document.getElementById('modifyTotal').value = total;
-            document.getElementById('modifyCompleted').value = completed;
-            updateProgressBar(total, completed);
-            inputSection.classList.add('hidden');
-            resultSection.classList.remove('hidden');
-            clearErrors(true);
-        }
-
-        // 处理初始表单提交
-        progressForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const total = document.getElementById('totalElements').value;
-            const completed = document.getElementById('completedElements').value;
-            
-            if (validateInput(total, completed, false)) {
-                showResultSection(total, completed);
-            }
-        });
-
-        // 处理修改表单提交
-        modifyForm.addEventListener('submit', function(e) {
-            e.preventDefault();
-            
-            const total = document.getElementById('modifyTotal').value;
-            const completed = document.getElementById('modifyCompleted').value;
-            
-            if (validateInput(total, completed, true)) {
-                updateProgressBar(total, completed);
-            }
-        });
-
-        // 输入时清除错误提示
-        ['totalElements', 'completedElements'].forEach(id => {
-            document.getElementById(id).addEventListener('input', function() {
-                this.classList.remove('input-error');
-                const errorId = id === 'totalElements' ? 'totalError' : 'completedError';
-                document.getElementById(errorId).style.display = 'none';
+        
+        const coll = document.getElementsByClassName("collapsible");
+        for (let i = 0; i < coll.length; i++) {
+            coll[i].addEventListener("click", function() {
+                this.classList.toggle("active");
+                const panel = this.nextElementSibling;
+                if (panel.style.maxHeight) { panel.style.maxHeight = null; } 
+                else { panel.style.maxHeight = panel.scrollHeight + "px"; }
             });
-        });
+        }
+    };
 
-        ['modifyTotal', 'modifyCompleted'].forEach(id => {
-            document.getElementById(id).addEventListener('input', function() {
-                this.classList.remove('input-error');
-                const errorId = id === 'modifyTotal' ? 'modifyTotalError' : 'modifyCompletedError';
-                document.getElementById(errorId).style.display = 'none';
-            });
+    function switchMode() {
+        const mode = document.querySelector('input[name="mode"]:checked').value;
+        currentState.mode = mode;
+        if (mode === 'standard') {
+            document.getElementById('standard-inputs').classList.remove('hidden');
+            document.getElementById('goal-inputs').classList.add('hidden');
+        } else {
+            document.getElementById('standard-inputs').classList.add('hidden');
+            document.getElementById('goal-inputs').classList.remove('hidden');
+        }
+        document.getElementById('result-section').style.display = 'none';
+        document.getElementById('input-section').style.display = 'block';
+    }
+
+    function calculateProgress() {
+        document.querySelectorAll('.error-msg').forEach(el => el.style.display = 'none');
+        let isValid = true;
+        const total = parseInt(document.getElementById('total').value);
+        const avgTime = parseFloat(document.getElementById('avg-time').value) || 0;
+
+        if (!total || total <= 0) {
+            document.getElementById('total-error').style.display = 'block';
+            isValid = false;
+        }
+
+        let completed = 0, targetPercent = 0;
+
+        if (currentState.mode === 'standard') {
+            completed = parseInt(document.getElementById('completed').value) || 0;
+            if (completed < 0 || completed > total) {
+                document.getElementById('completed-error').style.display = 'block';
+                isValid = false;
+            }
+            currentState.completed = completed;
+            currentState.percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+        } else {
+            targetPercent = parseFloat(document.getElementById('target-percent').value);
+            if (isNaN(targetPercent) || targetPercent < 0 || targetPercent > 100) {
+                document.getElementById('target-error').style.display = 'block';
+                isValid = false;
+            }
+            currentState.targetPercent = targetPercent;
+            currentState.percent = targetPercent;
+            currentState.completed = Math.round(total * (targetPercent / 100));
+        }
+
+        if (!isValid) return;
+        currentState.total = total;
+        currentState.avgTime = avgTime;
+        renderResult();
+        updateURL();
+    }
+
+    function renderResult() {
+        document.getElementById('input-section').style.display = 'none';
+        const resultSection = document.getElementById('result-section');
+        resultSection.style.display = 'block';
+        resultSection.scrollIntoView({ behavior: 'smooth' });
+
+        const percent = currentState.percent;
+        const total = currentState.total;
+        const completed = currentState.completed;
+
+        document.getElementById('percent-display').textContent = `${percent}%`;
+        document.getElementById('fraction-display').textContent = currentState.mode === 'standard' 
+            ? `(${completed}/${total})` : `(目标：${completed}/${total})`;
+
+        const fill = document.getElementById('progress-fill');
+        fill.style.width = '0%';
+        setTimeout(() => { fill.style.width = `${percent}%`; }, 50);
+
+        const remaining = total - completed;
+        document.getElementById('remaining-count').textContent = `${remaining} 个元素`;
+        
+        const badge = document.getElementById('status-badge');
+        let statusText = '', statusColor = '';
+        if (percent === 0) { statusText = '未开始'; statusColor = '#6c757d'; }
+        else if (percent < 30) { statusText = '起步阶段'; statusColor = '#17a2b8'; }
+        else if (percent < 70) { statusText = '进行中'; statusColor = '#ffc107'; badge.style.color = '#333'; }
+        else if (percent < 100) { statusText = '即将完工'; statusColor = '#28a745'; }
+        else { statusText = '已完成'; statusColor = '#0078D7'; }
+        badge.textContent = statusText;
+        badge.style.backgroundColor = statusColor;
+
+        const timeRow = document.getElementById('time-estimate-row');
+        if (currentState.avgTime > 0 && remaining > 0) {
+            timeRow.style.display = 'flex';
+            const totalMinutes = remaining * currentState.avgTime;
+            let timeStr = '';
+            if (totalMinutes < 60) { timeStr = `${Math.round(totalMinutes)} 分钟`; }
+            else {
+                const hours = Math.floor(totalMinutes / 60);
+                const mins = Math.round(totalMinutes % 60);
+                timeStr = mins > 0 ? `${hours} 小时 ${mins} 分钟` : `${hours} 小时`;
+            }
+            document.getElementById('time-estimate').textContent = `约 ${timeStr}`;
+        } else { timeRow.style.display = 'none'; }
+
+        applyStyles();
+    }
+
+    function updateStyle() {
+        const select = document.getElementById('style-select');
+        currentState.style = select.value;
+        if(currentState.style === 'style-windows') {
+            document.getElementById('color-picker').value = '#0078D7';
+            document.getElementById('bg-color-picker').value = '#ffffff';
+        } else if (currentState.style === 'style-macos') {
+            document.getElementById('color-picker').value = '#007AFF';
+            document.getElementById('bg-color-picker').value = '#e5e5e5';
+        } else if (currentState.style === 'style-material') {
+            document.getElementById('color-picker').value = '#6200EE';
+            document.getElementById('bg-color-picker').value = '#e0e0e0';
+        } else if (currentState.style === 'style-minimal') {
+            document.getElementById('color-picker').value = '#333333';
+            document.getElementById('bg-color-picker').value = '#f5f5f5';
+        }
+        currentState.color = document.getElementById('color-picker').value;
+        currentState.bgColor = document.getElementById('bg-color-picker').value;
+        applyStyles();
+        updateURL();
+    }
+
+    function updateCustomColor() {
+        currentState.color = document.getElementById('color-picker').value;
+        currentState.bgColor = document.getElementById('bg-color-picker').value;
+        applyStyles();
+        updateURL();
+    }
+
+    function updateDimensions() {
+        currentState.height = document.getElementById('height-input').value;
+        applyStyles();
+        updateURL();
+    }
+
+    function toggleAnimation() {
+        currentState.animated = document.getElementById('anim-toggle').checked;
+        applyStyles();
+    }
+
+    function applyStyles() {
+        const root = document.documentElement;
+        const body = document.body;
+        body.classList.remove('style-windows', 'style-macos', 'style-material', 'style-minimal');
+        body.classList.add(currentState.style);
+        root.style.setProperty('--primary-color', currentState.color);
+        root.style.setProperty('--bar-bg-color', currentState.bgColor);
+        root.style.setProperty('--bar-height', `${currentState.height}px`);
+        const fill = document.getElementById('progress-fill');
+        fill.style.transition = currentState.animated 
+            ? 'width 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94)' : 'none';
+    }
+
+    function downloadImage() {
+        const element = document.getElementById('progress-capture-area');
+        html2canvas(element, { backgroundColor: '#ffffff', scale: 2 }).then(canvas => {
+            const link = document.createElement('a');
+            link.download = `progress-bar-${Date.now()}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
         });
-    </script>
+    }
+
+    function copyLink() {
+        const url = window.location.href.split('#')[0] + '#' + generateParams().toString();
+        navigator.clipboard.writeText(url).then(() => {
+            alert('分享链接已复制到剪贴板！');
+        }).catch(err => { prompt('请手动复制以下链接:', url); });
+    }
+
+    function generateParams() {
+        const params = new URLSearchParams();
+        params.set('t', currentState.total);
+        params.set('c', currentState.completed);
+        params.set('m', currentState.mode);
+        if(currentState.mode === 'goal') params.set('tp', currentState.targetPercent);
+        if(currentState.avgTime > 0) params.set('at', currentState.avgTime);
+        if(currentState.style !== 'style-windows') params.set('s', currentState.style);
+        if(currentState.color !== '#0078D7') params.set('col', currentState.color.replace('#', ''));
+        if(currentState.bgColor !== '#ffffff') params.set('bg', currentState.bgColor.replace('#', ''));
+        if(currentState.height !== 24) params.set('h', currentState.height);
+        if(!currentState.animated) params.set('ani', '0');
+        return params;
+    }
+
+    function updateURL() {
+        const params = generateParams();
+        window.history.replaceState({}, '', '#' + params.toString());
+    }
+
+    function loadFromParams(params) {
+        if(params.has('t')) {
+            const t = parseInt(params.get('t'));
+            document.getElementById('total').value = t;
+            currentState.total = t;
+        }
+        if(params.has('m')) {
+            const m = params.get('m');
+            document.querySelector(`input[name="mode"][value="${m}"]`).checked = true;
+            currentState.mode = m;
+            switchMode();
+        }
+        if(currentState.mode === 'standard' && params.has('c')) {
+            const c = parseInt(params.get('c'));
+            document.getElementById('completed').value = c;
+            currentState.completed = c;
+        } else if (currentState.mode === 'goal' && params.has('tp')) {
+            const tp = parseFloat(params.get('tp'));
+            document.getElementById('target-percent').value = tp;
+            currentState.targetPercent = tp;
+            if(currentState.total > 0) currentState.completed = Math.round(currentState.total * (tp/100));
+        }
+        if(params.has('at')) {
+            const at = parseFloat(params.get('at'));
+            document.getElementById('avg-time').value = at;
+            currentState.avgTime = at;
+        }
+        if(params.has('s')) {
+            const s = params.get('s');
+            document.getElementById('style-select').value = s;
+            currentState.style = s;
+        }
+        if(params.has('col')) {
+            const col = '#' + params.get('col');
+            document.getElementById('color-picker').value = col;
+            currentState.color = col;
+        }
+        if(params.has('bg')) {
+            const bg = '#' + params.get('bg');
+            document.getElementById('bg-color-picker').value = bg;
+            currentState.bgColor = bg;
+        }
+        if(params.has('h')) {
+            const h = parseInt(params.get('h'));
+            document.getElementById('height-input').value = h;
+            currentState.height = h;
+        }
+        if(params.has('ani') && params.get('ani') === '0') {
+            document.getElementById('anim-toggle').checked = false;
+            currentState.animated = false;
+        }
+        if(currentState.total > 0) {
+            if(currentState.mode === 'standard') {
+                currentState.percent = Math.round((currentState.completed / currentState.total) * 100);
+            } else { currentState.percent = currentState.targetPercent; }
+            renderResult();
+            applyStyles();
+        }
+    }
+
+    function resetForm() {
+        document.getElementById('result-section').style.display = 'none';
+        document.getElementById('input-section').style.display = 'block';
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+</script>
+
 </body>
 </html>
